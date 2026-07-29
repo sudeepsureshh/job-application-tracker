@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outbox — application ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/outbox.css}">
+</head>
+<body>
+
+<div class="shell">
+
+  <header class="masthead">
+    <div class="brand">
+      <h1>Outbox<span class="dot">.</span></h1>
+      <p>Application ledger</p>
+      <form th:action="@{/logout}" method="post" style="margin-top:10px">
+        <button type="submit"
+                style="background:none;border:0;padding:0;cursor:pointer;color:var(--mist-2);
+                       font-family:var(--data);font-size:10px;letter-spacing:.14em;
+                       text-transform:uppercase">Sign out</button>
+      </form>
+    </div>
+    <div class="gauges">
+      <div class="gauge"><span class="n" id="g-live" th:text="${counts.live}">0</span><span class="k">Live</span></div>
+      <div class="gauge is-signal"><span class="n" id="g-chase" th:text="${counts.chaseDue}">0</span><span class="k">Chase due</span></div>
+      <div class="gauge is-jade"><span class="n" id="g-reply" th:text="${counts.replied}">0</span><span class="k">Replied</span></div>
+      <div class="gauge"><span class="n" id="g-week" th:text="${counts.sentThisWeek}">0</span><span class="k">Sent, 7d</span></div>
+    </div>
+  </header>
+
+  <div class="flash" th:if="${justSaved}">
+    <span>Logged.</span>
+    <a th:href="@{'/applications/' + ${justSaved}}">Open it</a>
+  </div>
+
+  <section class="dispatch">
+    <span class="mark"></span>
+    <div>
+      <p class="stamp" id="stamp">&nbsp;</p>
+      <p class="line" id="line">&nbsp;</p>
+    </div>
+  </section>
+
+  <section class="silence">
+    <div class="silence-head">
+      <div>
+        <p class="eyebrow">Signal decay</p>
+        <h2>Days since you applied</h2>
+      </div>
+      <p class="legend">Every live application, placed by how long it has been quiet.
+        Anything drifting past the shaded band needs a nudge or a write-off.</p>
+    </div>
+
+    <div class="track-wrap">
+      <div class="tip" id="tip"></div>
+      <div class="track">
+        <div class="chase" style="left:21.875%; width:25%"><span>Chase window</span></div>
+
+        <!--/* One tick per live application, positioned by the server. */-->
+        <button th:each="row, i : ${live}"
+                class="tick"
+                type="button"
+                th:data-band="${row.band.name().toLowerCase()}"
+                th:attr="data-band=${row.band.name().toLowerCase()},
+                         data-company=${row.companyName},
+                         data-role=${row.roleTitle},
+                         data-days=${row.daysQuiet},
+                         data-pct=${row.trackPercent()},
+                         style='left:' + ${row.trackPercent()} + '%; animation-delay:' + ${120 + i.index * 55} + 'ms',
+                         aria-label=${row.companyName} + ' — ' + ${row.daysQuiet} + ' days quiet'">
+        </button>
+      </div>
+      <div class="scale">
+        <i style="left:0%">today</i>
+        <i style="left:21.875%">7d</i>
+        <i style="left:46.875%">15d</i>
+        <i style="left:68.75%">22d</i>
+        <i style="left:100%">30d+</i>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="filters">
+      <a th:each="f : ${filters}"
+         class="chip"
+         th:href="@{/(filter=${f.name().toLowerCase()})}"
+         th:text="${f.name() == 'CHASE' ? 'Chase due' : (f.name() == 'LIVE' ? 'Live only' : #strings.capitalize(f.name().toLowerCase()))}"
+         th:attrappend="aria-pressed=${f == activeFilter} ? 'true' : 'false'"
+         style="text-decoration:none">All</a>
+    </div>
+    <button class="btn-log" id="open-form" type="button">Log application</button>
+  </div>
+
+  <div class="ledger">
+    <div class="lrow lhead">
+      <span>Quiet</span>
+      <span>Company / role</span>
+      <span class="c-tier">Tier</span>
+      <span class="c-ch">Channel / CV</span>
+      <span class="c-loc">Location</span>
+      <span>Status</span>
+    </div>
+
+    <a th:each="row : ${rows}"
+       class="lrow"
+       th:href="@{'/applications/' + ${row.id}}"
+       th:attr="data-dead=${row.live} ? '0' : '1'">
+
+      <span class="age">
+        <span th:text="${row.daysQuiet != null} ? ${row.daysQuiet} + 'd' : '—'">0d</span>
+        <span class="bar">
+          <i th:style="'width:' + ${row.barPercent()} + '%; background:' +
+                       (${row.band.name() == 'FRESH'} ? 'var(--jade)' :
+                       (${row.band.name() == 'CHASE'} ? 'var(--signal)' : 'var(--ash)'))"></i>
+        </span>
+      </span>
+
+      <span class="who">
+        <span class="co" th:text="${row.companyName}">Company</span>
+        <span class="ro" th:text="${row.roleTitle}">Role</span>
+      </span>
+
+      <span class="c-tier">
+        <span class="tier" th:attr="data-t=${row.tier.label()}" th:text="${row.tier.label()}">Good</span>
+      </span>
+
+      <span class="meta c-ch">
+        <span th:text="${row.channel.label()}">LinkedIn</span>
+        <span class="cv">
+          <span th:text="${row.cvFilename} ?: 'no CV logged'">cv.pdf</span>
+          <span th:if="${row.hasCoverLetter}" style="color:var(--jade)"> + letter</span>
+        </span>
+      </span>
+
+      <span class="meta c-loc" th:text="${row.location} ?: '—'">Location</span>
+
+      <span class="status">
+        <i class="led" th:style="'background:' +
+             (${row.status.name() == 'IN_CONVERSATION' or row.status.name() == 'INTERVIEWING'} ? 'var(--jade)' :
+             (${row.status.name() == 'REJECTED'} ? 'var(--rose)' :
+             (${row.status.name() == 'NO_RESPONSE'} ? 'var(--ash)' : 'var(--signal)')))"></i>
+        <span th:text="${row.status.label()}">Applied</span>
+      </span>
+    </a>
+
+    <div class="empty" th:if="${#lists.isEmpty(rows)}">
+      <strong>Nothing here yet.</strong>
+      No applications match this filter. Clear it, or log the next one.
+    </div>
+  </div>
+
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!--/* ── log application drawer ─────────────────────── */-->
+<aside class="drawer" id="form"
+       th:classappend="${openForm} ? 'on' : ''"
+       th:attr="data-open-on-load=${openForm} ? 'true' : 'false'"
+       aria-hidden="true" aria-label="Log an application">
+
+  <form th:action="@{/applications}" th:object="${form}" method="post"
+        enctype="multipart/form-data">
+
+    <div class="dhead">
+      <div>
+        <p class="eyebrow">New entry</p>
+        <h3>Log an application</h3>
+      </div>
+      <button class="x" type="button" data-close aria-label="Close">&#10005;</button>
+    </div>
+
+    <div class="dsec" style="border-top:0; padding-top:0;">
+      <div class="pair">
+        <div class="field">
+          <label for="companyName">Company</label>
+          <input type="text" id="companyName" th:field="*{companyName}"
+                 th:classappend="${#fields.hasErrors('companyName')} ? 'err'"
+                 placeholder="Kestrel Payments">
+          <span class="msg" th:if="${#fields.hasErrors('companyName')}"
+                th:errors="*{companyName}"></span>
+        </div>
+        <div class="field">
+          <label for="roleTitle">Role title</label>
+          <input type="text" id="roleTitle" th:field="*{roleTitle}"
+                 th:classappend="${#fields.hasErrors('roleTitle')} ? 'err'"
+                 placeholder="Backend Engineer (Java)">
+          <span class="msg" th:if="${#fields.hasErrors('roleTitle')}"
+                th:errors="*{roleTitle}"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="jobUrl">Job posting link</label>
+        <input type="url" id="jobUrl" th:field="*{jobUrl}" placeholder="https://">
+        <span class="msg" th:if="${#fields.hasErrors('jobUrl')}" th:errors="*{jobUrl}"></span>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="channel">Channel</label>
+          <select id="channel" th:field="*{channel}"
+                  th:classappend="${#fields.hasErrors('channel')} ? 'err'">
+            <option value="">Choose…</option>
+            <option th:each="c : ${channels}" th:value="${c}" th:text="${c.label()}">LinkedIn</option>
+          </select>
+          <span class="msg" th:if="${#fields.hasErrors('channel')}" th:errors="*{channel}"></span>
+        </div>
+        <div class="field">
+          <label for="tier">Tier</label>
+          <select id="tier" th:field="*{tier}">
+            <option th:each="t : ${tiers}" th:value="${t}" th:text="${t.label()}">Good</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="location">Location</label>
+          <input type="text" id="location" th:field="*{location}" placeholder="Sheffield">
+        </div>
+        <div class="field">
+          <label for="workMode">Work mode</label>
+          <select id="workMode" th:field="*{workMode}">
+            <option value="">Not stated</option>
+            <option th:each="w : ${workModes}" th:value="${w}" th:text="${w.label()}">Remote</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="dateFound">Date found</label>
+          <input type="date" id="dateFound" th:field="*{dateFound}">
+          <span class="msg" th:if="${#fields.hasErrors('dateFound')}" th:errors="*{dateFound}"></span>
+        </div>
+        <div class="field">
+          <label for="dateApplied">Date applied</label>
+          <input type="date" id="dateApplied" th:field="*{dateApplied}">
+          <span class="msg" th:if="${#fields.hasErrors('dateApplied')}" th:errors="*{dateApplied}"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="salaryRange">Salary</label>
+        <input type="text" id="salaryRange" th:field="*{salaryRange}" placeholder="£48,000 – £58,000">
+      </div>
+    </div>
+
+    <div class="dsec">
+      <h4>Posting snapshot</h4>
+      <div class="field">
+        <label for="jobDescription">Paste the full description</label>
+        <textarea id="jobDescription" th:field="*{jobDescription}"
+                  placeholder="Paste it now — the link will be dead by the time they call you."></textarea>
+        <p class="hint">Stored as text so you can still prep from it after the listing comes down.</p>
+      </div>
+    </div>
+
+    <div class="dsec">
+      <h4>Documents sent</h4>
+      <div class="dual">
+        <div class="slot">
+          <span class="cap">CV</span>
+          <label class="drop slim">
+            <input type="file" th:field="*{cv}" accept=".pdf,.docx">
+            <span class="big">Drop or browse</span>
+            <span class="small">PDF / DOCX · 5 MB</span>
+          </label>
+          <div class="picked">
+            <span class="glyph">PDF</span>
+            <span><span class="nm"></span><span class="sz"></span></span>
+            <button class="drop-x" type="button" aria-label="Remove file">&#10005;</button>
+          </div>
+        </div>
+        <div class="slot">
+          <span class="cap">Cover letter <em>— optional</em></span>
+          <label class="drop slim">
+            <input type="file" th:field="*{coverLetter}" accept=".pdf,.docx">
+            <span class="big">Drop or browse</span>
+            <span class="small">PDF / DOCX · 5 MB</span>
+          </label>
+          <div class="picked">
+            <span class="glyph">PDF</span>
+            <span><span class="nm"></span><span class="sz"></span></span>
+            <button class="drop-x" type="button" aria-label="Remove file">&#10005;</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Only some applications ask for a letter. Log it when they do — the pair
+        is what tells you later which combination actually got answered.</p>
+    </div>
+
+    <div class="dsec">
+      <h4>Notes</h4>
+      <div class="field">
+        <textarea th:field="*{notes}"
+                  placeholder="Long form, ATS-looking. Two of my projects map onto this one."></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn-log" type="submit">Save application</button>
+        <button class="btn-ghost" type="button" data-close>Cancel</button>
+      </div>
+    </div>
+
+  </form>
+</aside>
+
+<script th:src="@{/js/outbox.js}"></script>
+</body>
+</html>

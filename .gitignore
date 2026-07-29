@@ -1,0 +1,75 @@
+# ── Maven build output ───────────────────────────────
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# ── IntelliJ IDEA ────────────────────────────────────
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+# ── Other editors, in case you switch ────────────────
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+nbproject/private/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ── macOS ────────────────────────────────────────────
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# ── Logs and runtime junk ────────────────────────────
+*.log
+logs/
+*.pid
+*.hprof
+hs_err_pid*
+replay_pid*
+
+
+# =====================================================
+# THE LINES THAT ACTUALLY MATTER FOR THIS PROJECT
+# =====================================================
+
+# Uploaded CVs and cover letters.
+# These carry your full name, home address, phone number and
+# email. Keep them out of git permanently — a repo you make
+# public later still exposes everything ever committed to it.
+outbox-files/
+uploads/
+*.pdf
+*.docx
+
+# Local config overrides. Anything with a real password,
+# an API key, or a machine-specific path lives here and
+# never gets committed. Spring loads it automatically on
+# top of application.yml.
+application-local.yml
+application-local.yaml
+application-local.properties
+application-secrets.yml
+.env
+.env.*
+
+# Database dumps — these contain every application you have
+# ever logged, including your private notes on each company.
+*.sql.gz
+*.dump
+dump.sql
+backup/
+
+# NOTE: do NOT ignore src/main/resources/db/migration/*.sql —
+# those Flyway migrations are source code and must be committed.
+# The patterns above are deliberately narrow so they don't catch them.

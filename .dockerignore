@@ -1,0 +1,12 @@
+target/
+.git/
+.idea/
+*.iml
+outbox-files/
+*.pdf
+*.docx
+.env
+.env.*
+application-local.yml
+README.md
+docker-compose.yml

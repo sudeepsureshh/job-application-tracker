@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${app.companyName} + ' — Outbox'">Outbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/outbox.css}">
+</head>
+<body>
+
+<div class="shell page">
+
+  <a class="back" th:href="@{/}">&#8592; Ledger</a>
+
+  <div class="dhead" style="margin-top:22px">
+    <div>
+      <p class="eyebrow">
+        <span th:text="${app.tier.label()}">Dream</span> ·
+        via <span th:text="${app.channel.label()}">LinkedIn</span>
+      </p>
+      <h3 th:text="${app.companyName}">Company</h3>
+      <p class="sub" th:text="${app.roleTitle}">Role</p>
+    </div>
+  </div>
+
+  <div class="dsec">
+    <dl class="kv">
+      <dt>Status</dt>
+      <dd>
+        <span class="status">
+          <i class="led" th:style="'background:' +
+               (${app.status.name() == 'IN_CONVERSATION' or app.status.name() == 'INTERVIEWING'} ? 'var(--jade)' :
+               (${app.status.name() == 'REJECTED'} ? 'var(--rose)' :
+               (${app.status.name() == 'NO_RESPONSE'} ? 'var(--ash)' : 'var(--signal)')))"></i>
+          <span th:text="${app.status.label()}">Applied</span>
+        </span>
+      </dd>
+
+      <dt>Quiet for</dt>
+      <dd>
+        <span th:text="${app.daysQuiet != null} ? ${app.daysQuiet} + ' days' : 'not applied yet'">0 days</span>
+        <span th:if="${app.band.name() == 'CHASE'}" style="color:var(--signal)"> — chase this one</span>
+        <span th:if="${app.band.name() == 'COLD'}" style="color:var(--ash)"> — going cold</span>
+      </dd>
+
+      <dt>Location</dt>
+      <dd>
+        <span th:text="${app.location} ?: '—'">—</span>
+        <span th:if="${app.workMode}" th:text="' · ' + ${app.workMode.label()}"></span>
+      </dd>
+
+      <dt>Salary</dt>
+      <dd th:text="${app.salaryRange} ?: 'Not listed'">Not listed</dd>
+
+      <dt>Applied</dt>
+      <dd th:text="${app.dateApplied} ?: 'Not yet'">—</dd>
+
+      <dt>Posting</dt>
+      <dd>
+        <a th:if="${app.jobUrl}" th:href="${app.jobUrl}" th:text="${app.jobUrl}"
+           target="_blank" rel="noopener noreferrer">link</a>
+        <span th:unless="${app.jobUrl}">No link saved</span>
+      </dd>
+    </dl>
+  </div>
+
+  <div class="dsec">
+    <h4>Change status</h4>
+    <form class="statusbar" th:action="@{'/applications/' + ${app.id} + '/status'}" method="post">
+      <select name="status">
+        <option value="APPLIED">Applied</option>
+        <option value="ACKNOWLEDGED">Acknowledged</option>
+        <option value="IN_CONVERSATION">In conversation</option>
+        <option value="INTERVIEWING">Interviewing</option>
+        <option value="OFFER">Offer</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="NO_RESPONSE">No response</option>
+        <option value="WITHDRAWN">Withdrawn</option>
+      </select>
+      <input type="text" name="note" placeholder="What happened? (optional)"
+             style="flex:1; min-width:200px; background:var(--ink); color:var(--paper);
+                    border:1px solid var(--line-2); border-radius:3px; padding:9px 11px;
+                    font-family:var(--body); font-size:13px">
+      <button class="btn-log" type="submit">Record</button>
+    </form>
+    <p class="hint">Every change writes a line to the history below — that's what makes
+      "how long does each channel take to reply?" answerable later.</p>
+  </div>
+
+  <div class="dsec">
+    <h4>Posting snapshot</h4>
+    <div class="jd full" th:if="${app.jobDescription}" th:text="${app.jobDescription}">…</div>
+    <p class="nodoc" th:unless="${app.jobDescription}">
+      No snapshot saved. If the listing is still up, paste it in before it disappears.
+    </p>
+    <p class="snap" th:if="${app.jobDescription}">Captured the day you applied.</p>
+  </div>
+
+  <div class="dsec">
+    <h4>Documents sent</h4>
+    <div class="docs">
+      <div class="file" th:each="d : ${app.documents}">
+        <span class="glyph"
+              th:text="${#strings.endsWith(#strings.toLowerCase(d.originalFilename), '.docx')} ? 'DOC' : 'PDF'">PDF</span>
+        <span>
+          <span class="kind" th:text="${d.docType.name() == 'CV'} ? 'CV' : 'Cover letter'">CV</span>
+          <span class="nm" th:text="${d.originalFilename}">cv.pdf</span>
+          <span class="sz" th:text="${#numbers.formatInteger(d.sizeBytes / 1024, 0)} + ' KB'">0 KB</span>
+        </span>
+        <a class="open" th:href="@{'/api/documents/' + ${d.id}}" target="_blank"
+           style="text-decoration:none">Open</a>
+      </div>
+
+      <p class="nodoc" th:if="${#lists.isEmpty(app.documents)}">
+        No documents logged against this one.
+      </p>
+      <p class="nodoc" th:if="${#lists.size(app.documents) == 1}">
+        No cover letter on this one — they didn't ask for one.
+      </p>
+    </div>
+  </div>
+
+  <div class="dsec">
+    <h4>History</h4>
+    <ul class="tl">
+      <li th:each="e : ${app.timeline}">
+        <span class="node"></span>
+        <span>
+          <span class="ev" th:text="${e.eventType.label()}">Applied</span>
+          <span class="when" th:text="${#temporals.format(e.eventDate, 'dd MMM')}">01 Jan</span>
+          <span class="note" th:if="${e.notes}" th:text="${e.notes}"></span>
+        </span>
+      </li>
+    </ul>
+    <p class="nodoc" th:if="${#lists.isEmpty(app.timeline)}">Nothing recorded yet.</p>
+  </div>
+
+  <div class="dsec" th:if="${app.notes}">
+    <h4>Notes</h4>
+    <p style="font-size:13.5px;color:var(--mist);margin:0;line-height:1.65" th:text="${app.notes}"></p>
+  </div>
+
+</div>
+
+</body>
+</html>

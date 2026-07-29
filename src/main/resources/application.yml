@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: outbox
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/outbox
+    username: outbox
+    password: outbox
+
+  jpa:
+    hibernate:
+      # 'validate' is the important line in this file.
+      # Hibernate checks your entities against the schema Flyway built
+      # and refuses to start if they disagree. Never set this to
+      # 'update' — that lets Hibernate silently reshape your database
+      # and you lose any idea of what the real schema is.
+      ddl-auto: validate
+    open-in-view: false      # off by default here; forces you to load
+                             # what you need inside the service layer
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      max-file-size: 5MB     # one CV or letter
+      max-request-size: 15MB # the whole form: CV + letter + pasted JD
+
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:false}            # dev only; templates reload without restart
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: always
+
+logging:
+  level:
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:debug}   # turn this off once things work
+
+# Custom properties, bound in Java by StorageProperties.
+outbox:
+  outbox:
+    admin:
+      username: ${OUTBOX_ADMIN_USERNAME:}
+      password: ${OUTBOX_ADMIN_PASSWORD:}
+    storage:
+      root: /Users/sudeep/outbox-files
+  storage:
+    # Absolute path is deliberate — a relative one resolves against
+    # the working directory, which differs between your IDE and the JAR.
+    root: ${OUTBOX_STORAGE_ROOT:/Users/sudeep/outbox-files
+    max-file-size-bytes: 5242880
+    allowed-mime-types:
+      - application/pdf
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document

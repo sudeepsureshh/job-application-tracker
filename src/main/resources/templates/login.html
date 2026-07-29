@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — Outbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/outbox.css}">
+</head>
+<body>
+<div class="shell" style="max-width:400px; padding-top:14vh">
+
+  <div class="brand" style="margin-bottom:34px">
+    <h1>Outbox<span class="dot">.</span></h1>
+    <p>Application ledger</p>
+  </div>
+
+  <div class="flash" th:if="${param.error}"
+       style="background:rgba(201,112,128,.09); border-color:rgba(201,112,128,.4)">
+    <span>That username and password didn't match.</span>
+  </div>
+
+  <div class="flash" th:if="${param.logout}">
+    <span>Signed out.</span>
+  </div>
+
+  <form th:action="@{/login}" method="post" style="margin-top:24px">
+    <div class="field">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" autofocus autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="current-password">
+    </div>
+    <div class="actions">
+      <button class="btn-log" type="submit">Sign in</button>
+    </div>
+  </form>
+
+</div>
+</body>
+</html>
