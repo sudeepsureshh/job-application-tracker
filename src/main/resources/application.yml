@@ -43,17 +43,17 @@ logging:
     org.hibernate.SQL: ${SQL_LOG_LEVEL:debug}   # turn this off once things work
 
 # Custom properties, bound in Java by StorageProperties.
+# Custom properties, bound in Java by StorageProperties.
 outbox:
-  outbox:
-    admin:
-      username: ${OUTBOX_ADMIN_USERNAME:}
-      password: ${OUTBOX_ADMIN_PASSWORD:}
-    storage:
-      root: /Users/sudeep/outbox-files
+  admin:
+    # Only read when the users table is empty. Set these as environment
+    # variables; never commit a real password.
+    username: ${OUTBOX_ADMIN_USERNAME:}
+    password: ${OUTBOX_ADMIN_PASSWORD:}
   storage:
     # Absolute path is deliberate — a relative one resolves against
     # the working directory, which differs between your IDE and the JAR.
-    root: ${OUTBOX_STORAGE_ROOT:/Users/sudeep/outbox-files
+    root: ${OUTBOX_STORAGE_ROOT:/Users/sudeep/outbox-files}
     max-file-size-bytes: 5242880
     allowed-mime-types:
       - application/pdf
